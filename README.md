@@ -4,6 +4,18 @@ A Raspberry Pi can send its own desktop to UniFi Protect as a third-party ONVIF 
 
 We tested this with a Raspberry Pi 4 Model B, 64-bit Raspberry Pi OS with the labwc Wayland desktop, go2rtc 1.11.0, UniFi Protect 7.4.118, and a Protect Viewport running 1.4.34. This configuration provides a 720p main stream and a 360p low-quality stream for multiview. We verified live view, recording playback, and a seven-tile Viewport layout.
 
+## Before you start
+
+You’ll need the 64-bit Raspberry Pi OS desktop with a monitor or another active display output. Wayland is the system the desktop uses to draw windows and show them on the screen. This setup captures that screen while you’re signed in.
+
+Open Terminal on the Pi’s desktop and check which display system it’s using.
+
+```bash
+echo "$XDG_SESSION_TYPE"
+```
+
+If it prints `wayland`, continue with the installer. If it prints `x11`, switch the Pi to its Wayland desktop before using the capture installer.
+
 ## Guided installer
 
 Download [`install-pi-screen-protect.sh`](install-pi-screen-protect.sh) and open a terminal in the Pi’s Wayland desktop. Run it as the desktop user.
