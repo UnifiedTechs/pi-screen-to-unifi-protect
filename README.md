@@ -24,6 +24,13 @@ echo "$XDG_SESSION_TYPE"
 
 The standard 64-bit Raspberry Pi OS desktop should show `wayland`. If a Pi you already use shows `x11`, follow Raspberry Pi’s display configuration guide to select the Wayland desktop before installing the capture service. [Raspberry Pi display configuration](https://www.raspberrypi.com/documentation/computers/configuration.html)
 
+## Choose your setup method
+
+- **Guided installer** sets up the Pi’s capture, both video streams, and startup services for you.
+- **Manual setup** walks you through installing the tools, creating the configuration files, and starting and checking the streams yourself. Use this path if you skip the installer.
+
+In both cases, you finish in Protect by adopting the Pi and selecting its streams. The kiosk setup is separate and optional.
+
 ## Guided installer
 
 Open this repository on the Pi, click **Code → Download ZIP**, and extract the ZIP to **Downloads**. Open the extracted folder, then open a terminal in that folder. Run the installer as your regular desktop user.
@@ -38,7 +45,7 @@ Once Protect shows live video, choose whether you want playback. Under **Recordi
 
 Keep both stream ports on a trusted network. Run the installer on a fresh setup. If the script detects existing setup files or a port conflict, it stops so you can review your current services. If a new installation fails after starting the services, it removes the new service and configuration files. Installed OS packages remain available. Protect adoption and recording settings are set in the Protect web interface.
 
-The steps below describe the same setup for readers who want to install it manually or troubleshoot a specific stage.
+[Jump to the manual streaming setup](#manual-streaming-setup) if you want to configure the Pi yourself.
 
 ## Optional desktop kiosk
 
@@ -54,7 +61,21 @@ On the Pi 4, we verified full-screen single-page display and two-page rotation o
 
 The kiosk gets its own browser profile. Leave the keyring enabled if you save passwords. The optional skip-keyring setting uses Chromium’s basic password store for the kiosk profile and leaves your regular browser profile alone. Close the kiosk with Alt+F4 before rerunning setup to change pages or timing. [Chromium password storage](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/linux/password_storage.md) · [Chrome profile isolation](https://developer.chrome.com/blog/remote-debugging-port)
 
-## 1. Prepare the Pi
+### Open one page manually without the kiosk script
+
+If you only need one page full screen, open Terminal on the Pi desktop and run the command below. Replace the example URL with your own. If you installed Chrome, replace `chromium` with `google-chrome`.
+
+```bash
+chromium --kiosk --user-data-dir="$HOME/.config/pi-manual-kiosk" https://example.com/
+```
+
+To skip the keyring for this profile, add `--password-store=basic` before the URL. Avoid saving website passwords in that profile. This command starts the page when you run it. Use the kiosk script for timed rotation or automatic launch at desktop sign-in.
+
+## Manual streaming setup
+
+These steps replace the guided streaming installer. Run the commands in Terminal on the Pi desktop. When a step says to save a file, create it at the specified path and paste in the contents shown. You can use a text editor such as `nano`. Then use the same Protect adoption steps as the guided installer.
+
+### 1. Prepare the Pi
 
 Run these commands as the user who is signed in to the Pi’s graphical desktop. Leave the Wayland session running with an active display. Systems with multiple active outputs can select one with the `wf-recorder -o` option.
 
@@ -71,7 +92,7 @@ Download the `go2rtc_linux_arm64` release asset for the tested version, verify i
 install -m 755 ./go2rtc_linux_arm64 ~/.local/share/pi-screen-feed/go2rtc
 ```
 
-## 2. Configure go2rtc
+### 2. Configure go2rtc
 
 In `~/.config/pi-screen-feed/go2rtc.yaml`, replace both password placeholders with the same generated password. Restrict the file to the desktop user with `chmod 600 ~/.config/pi-screen-feed/go2rtc.yaml`. The blank `screen_main` entry is the stream FFmpeg will publish. The `screen_low` command starts when a client requests the low-quality stream.
 
@@ -100,7 +121,7 @@ webrtc:
   listen: ""
 ```
 
-## 3. Capture the Wayland desktop
+### 3. Capture the Wayland desktop
 
 Save the following as `~/.local/share/pi-screen-feed/capture.sh`. The main stream is H.264 Main, 1280×720 at 30 fps, with one keyframe per second and no audio.
 
@@ -188,7 +209,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now pi-screen-capture.service
 ```
 
-## 4. Verify both streams on the Pi
+### 4. Verify both streams on the Pi
 
 ```bash
 for stream in screen_main screen_low; do
@@ -201,7 +222,7 @@ done
 
 Expect H.264 Main on both streams, with 1280×720 at `30/1` for `screen_main` and 640×360 at `15/1` for `screen_low`. Protect can display a generic 1920×1080 value from go2rtc’s ONVIF metadata. `ffprobe` reads the actual video. If either stream fails, run `journalctl --user -u pi-screen-capture.service -u pi-screen-relay.service -n 80`. [go2rtc ONVIF implementation](https://github.com/AlexxIT/go2rtc/blob/v1.11.0/pkg/onvif/server.go)
 
-## 5. Adopt the Pi in UniFi Protect
+## Adopt the Pi in UniFi Protect
 
 1. In Protect, open **Settings → System** and enable **Discover Third-Party Cameras**.
 2. Open **Devices** and adopt the Pi. If it doesn’t appear automatically, open the **?** next to the search box, choose **Advanced Adoption**, and enter `<PI-IP>:1984` and the credentials from the YAML file.
