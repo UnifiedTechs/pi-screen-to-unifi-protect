@@ -6,25 +6,35 @@ We tested this with a Raspberry Pi 4 Model B, 64-bit Raspberry Pi OS with the la
 
 ## Before you start
 
-You’ll need the 64-bit Raspberry Pi OS desktop with a monitor or another active display output. Wayland is the system the desktop uses to draw windows and show them on the screen. This setup captures that screen while you’re signed in.
+You’ll need a Raspberry Pi that supports 64-bit Raspberry Pi OS, a microSD card, a monitor or TV connected to the Pi, and access to your UniFi Protect console. We tested on a Raspberry Pi 4.
 
-Open Terminal on the Pi’s desktop and check which display system it’s using.
+1. On your computer, open **Raspberry Pi Imager** and choose your Pi model. Under **OS**, choose **Raspberry Pi OS (64-bit)**, the standard edition with a desktop. **Raspberry Pi OS Lite** has no desktop to capture. The **Full** edition is optional.
+2. Select your microSD card. In Imager’s **Customisation** step, set a username and password and configure Wi-Fi if you need it. Write the image. Imager erases the selected card, so back up anything you need first.
+3. Insert the card in the Pi, connect the display, and boot to the desktop. Sign in as the user you just created. For the simplest Protect setup, connect the Pi to the same trusted network as the Protect console.
+
+[Install an OS with Raspberry Pi Imager](https://www.raspberrypi.com/documentation/computers/imager.html#write-an-image) · [Raspberry Pi OS editions](https://www.raspberrypi.com/documentation/computers/os.html#editions)
+
+### Check the desktop
+
+Wayland is the part of Raspberry Pi OS that draws desktop windows and puts them on the screen. This project captures what’s already visible on that screen. Open **Terminal** on the Pi’s desktop, then run:
 
 ```bash
 echo "$XDG_SESSION_TYPE"
 ```
 
-If it prints `wayland`, continue with the installer. If it prints `x11`, switch the Pi to its Wayland desktop before using the capture installer.
+The standard 64-bit Raspberry Pi OS desktop should show `wayland`. If a Pi you already use shows `x11`, follow Raspberry Pi’s display configuration guide to select the Wayland desktop before installing the capture service. [Raspberry Pi display configuration](https://www.raspberrypi.com/documentation/computers/configuration.html)
 
 ## Guided installer
 
-Download [`install-pi-screen-protect.sh`](install-pi-screen-protect.sh) and open a terminal in the Pi’s Wayland desktop. Run it as the desktop user.
+Open this repository on the Pi, click **Code → Download ZIP**, and extract the ZIP to **Downloads**. Open the extracted folder, then open a terminal in that folder. Run the installer as your regular desktop user.
 
 ```bash
 bash install-pi-screen-protect.sh
 ```
 
-The installer requests sudo for packages, verifies a pinned go2rtc download, and prompts you to generate or enter a password. It starts and checks the 720p and 360p streams, then prints the Protect adoption steps. Save a generated password in your password manager. The script stores it in the owner-only go2rtc configuration.
+The installer asks for your Pi login password if it needs permission to install packages. It then offers to generate a separate password for Protect. Save that password in your password manager. Protect uses the username `protect` and this new password to connect to the Pi. The installer checks both video streams and prints the Pi’s network address and the steps to finish in Protect.
+
+Once Protect shows live video, choose whether you want playback. Under **Recording Options**, set **When to Record → Never** for a live-only screen. If you want recordings, choose a retention period for this device under **Recording Retention**.
 
 Keep both stream ports on a trusted network. Run the installer on a fresh setup. If the script detects existing setup files or a port conflict, it stops so you can review your current services. If a new installation fails after starting the services, it removes the new service and configuration files. Installed OS packages remain available. Protect adoption and recording settings are set in the Protect web interface.
 
