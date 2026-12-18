@@ -47,6 +47,18 @@ Keep both stream ports on a trusted network. Run the installer on a fresh setup.
 
 [Jump to the manual streaming setup](#manual-streaming-setup) if you want to configure the Pi yourself.
 
+## Optional headless 720p output
+
+If the Pi will run without a monitor, you can force a 1280×720 desktop at boot while keeping the same Wayland capture and Protect camera. Set up and verify the feed with a display attached first. Enable Desktop Auto Login if the feed should start after a reboot without someone signing in.
+
+On the Pi, run `wlr-randr` in a desktop terminal while the display is connected and note the output name. Run the command below from the folder with the installer. Change `HDMI-A-1` to `HDMI-A-2` if that is the output you use.
+
+```bash
+bash install-pi-screen-protect.sh --force-720p HDMI-A-1
+```
+
+The command uses sudo to back up `/boot/firmware/cmdline.txt` and set the selected output to 720p at 60 Hz for the next boot. It leaves the running stream alone. When you’re ready, reboot with the HDMI cable disconnected and verify the full live picture in Protect. If the Pi boots but the feed doesn’t return, use SSH or reconnect the display, restore the backup the script printed, and reboot again. [Raspberry Pi HDMI troubleshooting](https://pip.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-004341-WP/Troubleshooting-KMS-HDMI-output.pdf#page=9) · [Linux display mode flags](https://docs.kernel.org/fb/modedb.html)
+
 ## Optional desktop kiosk
 
 Use [`setup-pi-screen-kiosk.py`](setup-pi-screen-kiosk.py) if the Pi should show one or more web pages full screen. Run it from a terminal in the Pi’s graphical desktop as your regular user. The script finds Chrome or Chromium. Install Raspberry Pi OS’s Chromium package first if neither is available.
