@@ -204,6 +204,7 @@ After=pi-screen-relay.service
 ExecStart=%h/.local/share/pi-screen-feed/capture.sh
 Restart=always
 RestartSec=3
+TimeoutStopSec=15s
 NoNewPrivileges=yes
 
 [Install]
