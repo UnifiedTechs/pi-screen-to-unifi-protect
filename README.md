@@ -55,7 +55,7 @@ Use [`setup-pi-screen-kiosk.py`](setup-pi-screen-kiosk.py) if the Pi should show
 python3 setup-pi-screen-kiosk.py
 ```
 
-Enter each webpage URL, then press Enter on an empty line. For multiple pages, choose how many seconds to show each page. The script opens the pages in browser tabs and cycles through them without reloading them. You can launch the kiosk immediately and choose whether it opens automatically when the same user signs in. For unattended startup after reboot, the Pi also needs to log in to its graphical desktop.
+Enter each webpage URL, then press Enter on an empty line. For multiple pages, choose how many seconds to show each page. The script opens the pages in browser tabs and cycles through them without reloading them. You can launch the kiosk immediately and choose whether it opens automatically when the same user signs in. For unattended startup after reboot, choose automatic launch in the script and enable **Desktop Auto Login** in Raspberry Pi OS. The kiosk will start when that user’s desktop loads. [Raspberry Pi desktop auto-login settings](https://www.raspberrypi.com/documentation/computers/configuration.html)
 
 On the Pi 4, we verified full-screen single-page display and two-page rotation on an isolated X11 display.
 
@@ -195,6 +195,7 @@ After=pi-screen-relay.service
 ExecStart=%h/.local/share/pi-screen-feed/capture.sh
 Restart=always
 RestartSec=3
+TimeoutStopSec=15s
 NoNewPrivileges=yes
 
 [Install]
@@ -231,3 +232,19 @@ Expect H.264 Main on both streams, with 1280×720 at `30/1` for `screen_main` an
 
 
 [Ubiquiti’s guide to third-party cameras](https://help.ui.com/hc/en-us/articles/26301104828439-Third-Party-Cameras-in-UniFi-Protect)
+
+## If playback stops after a reboot
+
+If the Pi shows the desktop without the browser, open Terminal on the Pi and run the kiosk script with `--launch` from the folder where you downloaded it. If the browser launches manually, confirm that you enabled automatic launch in the kiosk setup and that the Pi signs in to the desktop as the same user. If an unlock prompt blocks this dedicated kiosk profile, rerun setup and choose the keyring option only if the profile won’t save website passwords.
+
+If the browser is visible on the Pi and Protect shows no video, check the capture and relay services.
+
+```bash
+systemctl --user status pi-screen-capture.service pi-screen-relay.service --no-pager
+```
+
+If the relay is running and the capture has stopped or is stuck, restart just the capture. This briefly interrupts the dashboard video.
+
+```bash
+systemctl --user restart pi-screen-capture.service
+```
