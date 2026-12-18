@@ -8,17 +8,93 @@ fail() {
     exit 1
 }
 
+force_720p() {
+    printf '%s\n' \
+        "This sets $1 to 1280x720 at 60 Hz on the next boot, even with HDMI unplugged." \
+        'The current display and stream keep running. A reboot applies the setting.'
+    local answer
+    read -r -p 'Save the boot setting? [y/N] ' answer
+    [[ "$answer" == [yY] ]] || return 0
+
+    sudo flock -x /run/lock/pi-screen-feed-boot.lock /usr/bin/python3 - "$1" <<'PYTHON'
+import os
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+connector = sys.argv[1]
+if connector not in {"HDMI-A-1", "HDMI-A-2"}:
+    sys.exit("Choose HDMI-A-1 or HDMI-A-2.")
+boot = Path("/boot/firmware/cmdline.txt")
+if boot.is_symlink() or not boot.is_file():
+    sys.exit(f"Expected a regular Raspberry Pi OS boot file at {boot}.")
+
+original = boot.read_bytes()
+line = original.rstrip(b"\r\n")
+ending = original[len(line):]
+if not line.strip() or b"\r" in line or b"\n" in line or ending not in {b"", b"\n", b"\r\n"}:
+    sys.exit("The boot command line must contain exactly one nonempty line. No change made.")
+
+prefix = f"video={connector}:".encode()
+mode = prefix + b"1280x720@60D"
+option = re.compile(rb"(?<!\S)" + re.escape(prefix) + rb"\S*")
+found = list(option.finditer(line))
+if len(found) > 1:
+    sys.exit(f"More than one video option is set for {connector}. No change made.")
+new = option.sub(lambda match: mode, line, count=1) if found else line.rstrip() + b" " + mode
+if new == line:
+    print("The requested 720p setting is already saved.")
+    sys.exit(0)
+
+def stage(contents, label):
+    with tempfile.NamedTemporaryFile(
+        dir=boot.parent, prefix=f"{boot.name}.{label}.", delete=False
+    ) as handle:
+        path = Path(handle.name)
+        try:
+            handle.write(contents)
+            handle.flush()
+            shutil.copymode(boot, path)
+            os.fsync(handle.fileno())
+            return path
+        except BaseException:
+            handle.close()
+            path.unlink(missing_ok=True)
+            raise
+
+backup = stage(original, "before-720p")
+candidate = stage(new + (ending or b"\n"), "new")
+try:
+    os.replace(candidate, boot)
+finally:
+    candidate.unlink(missing_ok=True)
+print(f"Saved {mode.decode()} for the next boot.")
+print(f"Backup: {backup}")
+PYTHON
+}
+
 if [[ ${1:-} == --help ]]; then
     printf '%s\n' \
         'Usage: bash install-pi-screen-protect.sh' \
+        '       bash install-pi-screen-protect.sh --force-720p HDMI-A-1|HDMI-A-2' \
+        'The optional --force-720p mode saves a headless 720p setting for the next reboot.' \
         'Run as the signed-in Raspberry Pi OS desktop user, with one active Wayland output.' \
         'Installs a 720p main stream and a 360p low-quality stream, then prints Protect adoption steps.'
     exit 0
 fi
-(($# == 0)) || fail 'Use --help for usage.'
 ((EUID != 0)) || fail 'Run as the desktop user without sudo. The installer will request sudo for packages.'
 [[ $(uname -s) == Linux && $(dpkg --print-architecture) == arm64 ]] ||
     fail 'This installer targets 64-bit Debian-based Raspberry Pi OS (arm64).'
+if [[ ${1:-} == --force-720p ]]; then
+    [[ $# == 2 && $2 =~ ^HDMI-A-[12]$ ]] ||
+        fail 'Usage: bash install-pi-screen-protect.sh --force-720p HDMI-A-1|HDMI-A-2'
+    [[ -t 0 && -t 1 ]] || fail 'Run this command in an interactive terminal.'
+    force_720p "$2"
+    exit
+fi
+(($# == 0)) || fail 'Use --help for usage.'
 [[ -t 0 && -t 1 ]] || fail 'Run this script in an interactive terminal.'
 
 runtime_dir=${XDG_RUNTIME_DIR:-/run/user/$UID}
